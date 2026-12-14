@@ -109,6 +109,7 @@ class ApiV1ControllerTest extends TestCase {
 			'transfers_available' => true,
 			'tag_ids_available' => true,
 			'runway_available' => true,
+			'expense_sharing_available' => true,
 			'transaction_filters' => [
 				'accountId', 'categoryId', 'dateFrom', 'dateTo', 'search',
 				'type', 'status', 'reconciled', 'uncategorized', 'tagId', 'amountMin', 'amountMax',
@@ -184,6 +185,7 @@ class ApiV1ControllerTest extends TestCase {
 		$this->assertTrue($features['budget_status']);
 		$this->assertTrue($features['upcoming_bills']);
 		$this->assertTrue($features['runway']);
+		$this->assertTrue($features['expense_sharing']);
 	}
 
 	public function testUnauthenticatedConstructionDoesNotFatal(): void {

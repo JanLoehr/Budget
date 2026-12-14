@@ -57,6 +57,10 @@
     {
       "name": "tags",
       "description": "Tags on transactions (read only)"
+    },
+    {
+      "name": "shared expenses",
+      "description": "Expense splits with the user's existing contacts"
     }
   ],
   "paths": {
@@ -246,6 +250,67 @@
           },
           "412": {
             "$ref": "#/components/responses/MissingOcsHeader"
+          }
+        }
+      }
+    },
+    "/contacts": {
+      "get": {
+        "tags": [
+          "shared expenses"
+        ],
+        "operationId": "listExpenseContacts",
+        "summary": "List expense-splitting contacts",
+        "description": "Returns the caller's existing contacts. Use a contact id in the splits for a transaction. This endpoint does not create or edit contacts.",
+        "responses": {
+          "200": {
+            "description": "Contacts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OcsEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ocs": {
+                          "type": "object",
+                          "properties": {
+                            "data": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/ExpenseContact"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "412": {
+            "$ref": "#/components/responses/MissingOcsHeader"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "description": "Contacts could not be retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           }
         }
       }
@@ -955,6 +1020,153 @@
           },
           "412": {
             "$ref": "#/components/responses/MissingOcsHeader"
+          }
+        }
+      }
+    },
+    "/transactions/{id}/shares": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "shared expenses"
+        ],
+        "operationId": "getTransactionExpenseSplits",
+        "summary": "Get expense splits for a transaction",
+        "description": "Returns the caller's settled and open expense splits for this transaction. Expense splits record amounts owed to or by contacts; they do not grant contacts access to the transaction.",
+        "responses": {
+          "200": {
+            "description": "The transaction's expense splits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OcsEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ocs": {
+                          "type": "object",
+                          "properties": {
+                            "data": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/ExpenseShare"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "412": {
+            "$ref": "#/components/responses/MissingOcsHeader"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "description": "Expense splits could not be retrieved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "shared expenses"
+        ],
+        "operationId": "setTransactionExpenseSplits",
+        "summary": "Replace open expense splits",
+        "description": "Replaces all open splits for the transaction; settled splits are returned unchanged and cannot be altered. Send an empty splits array to remove all open splits. The complete split set is validated against the transaction total. This call is independent of POST or PATCH /transactions.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetExpenseSplits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All splits after the update, including settled splits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OcsEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ocs": {
+                          "type": "object",
+                          "properties": {
+                            "data": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/ExpenseShare"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/MissingOcsHeader"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "description": "The split could not be saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           }
         }
       }
@@ -2066,6 +2278,10 @@
                 "type": "boolean",
                 "description": "GET /runway."
               },
+              "expense_sharing": {
+                "type": "boolean",
+                "description": "GET /contacts and GET/PUT /transactions/{id}/shares."
+              },
               "receipt_ocr": {
                 "type": "boolean",
                 "description": "Server-side receipt extraction (POST /ocr/extract). True only when the administrator has configured an OCR provider; can flip either way as the server configuration changes."
@@ -2690,6 +2906,130 @@
           }
         }
       },
+      "ExpenseContact": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "name",
+          "email",
+          "nextcloudUserId",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "nextcloudUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-03-01 10:00:00"
+          }
+        }
+      },
+      "ExpenseShare": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "transactionId",
+          "contactId",
+          "amount",
+          "isSettled",
+          "notes",
+          "createdAt",
+          "currency"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "integer"
+          },
+          "contactId": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number",
+            "format": "float",
+            "description": "Signed amount: positive means the contact owes the caller; negative means the caller owes the contact."
+          },
+          "isSettled": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-03-01 10:00:00"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SetExpenseSplits": {
+        "type": "object",
+        "required": [
+          "splits"
+        ],
+        "properties": {
+          "splits": {
+            "type": "array",
+            "description": "The complete set of open splits that should remain. A contact may appear once. An empty array removes all open splits.",
+            "items": {
+              "type": "object",
+              "required": [
+                "contactId",
+                "amount"
+              ],
+              "properties": {
+                "contactId": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "amount": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$"
+                    }
+                  ],
+                  "description": "Non-zero signed amount. The absolute total of open and settled splits must not exceed the transaction amount."
+                }
+              }
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional note applied to each open split."
+          }
+        }
+      },
       "Capabilities": {
         "type": "object",
         "description": "Minimal discovery for capture clients. ocr_available, currency and version are always present; the *_available flags are added as features land, so an older server leaves them out: read a missing one as false. GET / (Info) also describes the server and the user, with feature flags of its own, but does not repeat every flag here.",
@@ -2742,6 +3082,11 @@
             "type": "boolean",
             "example": true,
             "description": "Whether this server has GET /runway. Absent on older servers; treat absence as false."
+          },
+          "expense_sharing_available": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether this server has GET /contacts and GET/PUT /transactions/{id}/shares. Absent on older servers; treat absence as false."
           },
           "transaction_filters": {
             "type": "array",
